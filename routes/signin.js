@@ -343,6 +343,7 @@ exports.deleteInCart = (req, res, next) => {
   if (req.method == "POST") {
     var post = req.body;
     var product_id = post.product_id;
+    var format_type_id = post.format_type_id || null;
     var user = req.session.user,
       userId = req.session.userId;
     if (userId == null) {
@@ -353,7 +354,7 @@ exports.deleteInCart = (req, res, next) => {
         userId +
         "' and `cart_product`.product_id = '" +
         product_id +
-        "'";
+        "'" + (format_type_id ? " and `cart_product`.format_type_id = '" + format_type_id + "'" : " and `cart_product`.format_type_id IS NULL");
       db.query(sql, function (err, result) {
         if (err) {
           throw err;
@@ -429,9 +430,9 @@ exports.shoppingCheckOut = function (req, res, next) {
           } else {
             /*var get_count_total = "SELECT `products`.id as productId,`products`.price,`products`.quantity,`products`.status,`products`.discount,`products`.delivery_charge,`cart_product`.cart_id,`cart_product`.product_id,`cart_product`.quantity, sum(cart_product.quantity) as cartquantity,`cart_product`.on_rental, `cart`.cart_id as CartId,`cart`.user_id,`cart`.status FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id where `cart`.user_id = '"+userId+"' and `cart`.status='0' group by product_id ";*/
             var get_count_total =
-              "SELECT `products`.id as productId,`products`.price,`products`.quantity,`products`.status,`products`.discount,`products`.delivery_charge,`cart_product`.cart_id,`cart_product`.product_id,`cart_product`.quantity, sum(cart_product.quantity) as cartquantity,`cart_product`.on_rental, `cart`.cart_id as CartId,`cart`.user_id,`cart`.status,`product_variables`.unit_price as groceyProductPrice, `product_variables`.unit_discount as unitDiscount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id  LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id where `cart`.user_id = '" +
+              "SELECT `products`.id as productId,`products`.price,`products`.quantity,`products`.status,`products`.discount,`products`.delivery_charge,`cart_product`.cart_id,`cart_product`.product_id,`cart_product`.quantity, sum(cart_product.quantity) as cartquantity,`cart_product`.on_rental, `cart`.cart_id as CartId,`cart`.user_id,`cart`.status,`product_variables`.unit_price as groceyProductPrice, `product_variables`.unit_discount as unitDiscount, `cart_product`.format_type_id, `pf`.price as format_price, `pf`.discount as format_discount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id LEFT JOIN `product_formats` pf ON `cart_product`.product_id = pf.product_id AND `cart_product`.format_type_id = pf.format_type_id AND pf.is_deleted = 0 where `cart`.user_id = '" +
               userId +
-              "' and `cart`.status='0' group by product_id ";
+              "' and `cart`.status='0' group by product_id, `cart_product`.format_type_id ";
             //console.log(get_count_total); return;
             var query = db.query(
               get_count_total,
@@ -452,9 +453,11 @@ exports.shoppingCheckOut = function (req, res, next) {
                                     delivery_charge = list.delivery_charge;
                                 });*/
                   totalAmount.forEach((list, index) => {
-                    let newTotal = list.price * list.cartquantity;
+                    let usePrice = (list.format_price) ? parseFloat(list.format_price) : parseFloat(list.price);
+                    let useDiscount = (list.format_discount !== null && list.format_discount !== undefined) ? parseFloat(list.format_discount) : parseFloat(list.discount);
+                    let newTotal = usePrice * list.cartquantity;
                     let afterdiscount =
-                      newTotal - (newTotal / 100) * list.discount;
+                      newTotal - (newTotal / 100) * useDiscount;
 
                     let newTotalGrocey =
                       list.groceyProductPrice * list.cartquantity;
@@ -1247,6 +1250,20 @@ exports.confimOrder = (req, res, next) => {
             "'";
           var query = db.query(sql, function (error, updatecart) {
             if (error) throw error;
+
+            // Deduct stock from product_formats and products table
+            var stockSql = "SELECT product_id, format_type_id, quantity FROM cart_product WHERE cart_id='" + cartId + "'";
+            db.query(stockSql, function(sErr, cartItems) {
+              if (!sErr && cartItems && cartItems.length > 0) {
+                cartItems.forEach(function(item) {
+                  if (item.format_type_id) {
+                    db.query("UPDATE product_formats SET quantity = GREATEST(quantity - ?, 0), updated_at = NOW() WHERE product_id = ? AND format_type_id = ? AND is_deleted = 0", [item.quantity, item.product_id, item.format_type_id], function(){});
+                  }
+                  db.query("UPDATE products SET quantity = GREATEST(quantity - ?, 0) WHERE id = ?", [item.quantity, item.product_id], function(){});
+                });
+              }
+            });
+
             var user_plan =
               "UPDATE user_plan SET status=1, payment_method='2' WHERE order_id='" +
               txtid +
@@ -1304,11 +1321,11 @@ exports.confimOrder = (req, res, next) => {
                     user_query,
                     function (error, userquerys) {
                       let get_products =
-                        "SELECT ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`products`.delivery_charge) as delivery_charge, `cart_product`.product_id as product_id, SUM(`cart_product`.quantity) as cartquantity, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id WHERE `cart`.status='1' AND `cart`.user_id='" +
+                        "SELECT ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`products`.delivery_charge) as delivery_charge, `cart_product`.product_id as product_id, SUM(`cart_product`.quantity) as cartquantity, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount, ANY_VALUE(`cart_product`.format_type_id) as format_type_id, ANY_VALUE(`ft`.name) as format_name, ANY_VALUE(`pf`.price) as format_price, ANY_VALUE(`pf`.discount) as format_discount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id LEFT JOIN `format_types` ft ON `cart_product`.format_type_id = ft.id LEFT JOIN `product_formats` pf ON `cart_product`.product_id = pf.product_id AND `cart_product`.format_type_id = pf.format_type_id AND pf.is_deleted = 0 WHERE `cart`.status='1' AND `cart`.user_id='" +
                         userId +
                         "' AND `cart`.cart_id='" +
                         cartId +
-                        "' GROUP BY `cart_product`.product_id";
+                        "' GROUP BY `cart_product`.product_id, `cart_product`.format_type_id";
                       let get_data = db.query(
                         get_products,
                         function (error, get_orders) {
@@ -1487,11 +1504,11 @@ exports.orderReview = (req, res, next) => {
 
   // Cart is still open (status = 0) at the review stage.
   var get_products =
-    "SELECT ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`products`.delivery_charge) as delivery_charge, `cart_product`.product_id as product_id, SUM(`cart_product`.quantity) as cartquantity, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id WHERE `cart`.status='0' AND `cart`.user_id='" +
+    "SELECT ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`products`.delivery_charge) as delivery_charge, `cart_product`.product_id as product_id, SUM(`cart_product`.quantity) as cartquantity, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount, ANY_VALUE(`cart_product`.format_type_id) as format_type_id, ANY_VALUE(`ft`.name) as format_name, ANY_VALUE(`pf`.price) as format_price, ANY_VALUE(`pf`.discount) as format_discount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id LEFT JOIN `format_types` ft ON `cart_product`.format_type_id = ft.id LEFT JOIN `product_formats` pf ON `cart_product`.product_id = pf.product_id AND `cart_product`.format_type_id = pf.format_type_id AND pf.is_deleted = 0 WHERE `cart`.status='0' AND `cart`.user_id='" +
     userId +
     "' AND `cart`.cart_id='" +
     cartId +
-    "' GROUP BY `cart_product`.product_id";
+    "' GROUP BY `cart_product`.product_id, `cart_product`.format_type_id";
 
   db.query(get_products, function (error, items) {
     if (error) throw error;

@@ -447,6 +447,20 @@ exports.saveExcelFileData = (req, res, next) => {
           );
           if (results && results.affectedRows && results.insertId) {
             uploaded += 1;
+            // Auto-create product_formats entry from book_binding
+            if (data["book_binding"]) {
+              var ftRows = await new Promise((r, rj) => db.query("SELECT id FROM format_types WHERE name = ?", [data["book_binding"]], (e, rs) => e ? rj(e) : r(rs)));
+              var ftId = ftRows.length ? ftRows[0].id : null;
+              if (!ftId) {
+                var ftInsert = await new Promise((r, rj) => db.query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [data["book_binding"]], (e, rs) => e ? rj(e) : r(rs)));
+                ftId = ftInsert.insertId;
+              }
+              await new Promise((r, rj) => db.query(
+                "INSERT INTO product_formats (product_id, format_type_id, price, discount, quantity, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, NOW(), NOW())",
+                [results.insertId, ftId, data["price"] || 0, data["discount"] || 0, data["quantity"] || 0],
+                (e, rs) => e ? rj(e) : r(rs)
+              ));
+            }
           }
         }
         return uploaded;

@@ -549,6 +549,7 @@
                                                                 </div>
                                                                 <div class="col-sm-9 col-xs-8 col-md-10">
                                                                     <div class="stock-box">
+                                                                        <span id="stock-status">
                                                                         <% if(viewlist.quantity> 0) { %>
                                                                             <span class="value text-green"
                                                                                 style="color: green">In Stock</span>
@@ -556,37 +557,86 @@
                                                                                 <span class="value text-red">Out of
                                                                                     Stock</span>
                                                                                 <% } %>
+                                                                        </span>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
+
+                                                        <%
+                                                            var inStockFormats = (productFormats || []).filter(function(f) { return parseInt(f.quantity) > 0; });
+                                                        %>
+                                                        <% if (inStockFormats.length > 0) { %>
+                                                        <div class="format-selector-container m-t-10" style="margin-top:15px;">
+                                                            <label style="font-weight:700; font-size:1.3rem; margin-bottom:8px; display:block;">Select Format:</label>
+                                                            <div class="format-options" style="display:flex; gap:10px; flex-wrap:wrap;">
+                                                                <% inStockFormats.forEach(function(fmt, idx) {
+                                                                    var fmtDiscountedPrice = parseFloat(fmt.price) - (parseFloat(fmt.price) * parseFloat(fmt.discount) / 100);
+                                                                    var fmtSave = (parseFloat(fmt.price) - fmtDiscountedPrice).toFixed(2);
+                                                                %>
+                                                                <label class="format-option" style="display:inline-block; border:2px solid #ddd; border-radius:8px; padding:10px 18px; cursor:pointer; transition:all 0.2s; position:relative; min-width:120px; text-align:center;<%= idx === 0 ? ' border-color:#00dae4; background:#f0fdfe;' : '' %>">
+                                                                    <input type="radio" name="format_type_id" value="<%= fmt.format_type_id %>"
+                                                                        data-price="<%= fmt.price %>"
+                                                                        data-discount="<%= fmt.discount %>"
+                                                                        data-discounted-price="<%= fmtDiscountedPrice.toFixed(2) %>"
+                                                                        data-save="<%= fmtSave %>"
+                                                                        data-quantity="<%= fmt.quantity %>"
+                                                                        data-format-name="<%= fmt.format_name %>"
+                                                                        style="display:none;"
+                                                                        <%= idx === 0 ? 'checked' : '' %>>
+                                                                    <div style="font-weight:600; font-size:1.1rem;"><%= fmt.format_name %></div>
+                                                                    <div style="color:#00dae4; font-weight:700; font-size:1.2rem;">₹ <%= fmtDiscountedPrice.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></div>
+                                                                    <% if (parseFloat(fmt.discount) > 0) { %>
+                                                                    <div style="font-size:0.85rem; color:#888; text-decoration:line-through;">₹ <%= parseFloat(fmt.price).toFixed(2) %></div>
+                                                                    <% } %>
+                                                                </label>
+                                                                <% }); %>
+                                                            </div>
+                                                        </div>
+                                                        <% } %>
+
                                                         <div class="description-container m-t-20"></div>
                                                         <div class="price-container info-container m-t-20">
                                                             <div class="row">
                                                                 <div class="col-sm-12">
                                                                     <div class="price-box">
+                                                                        <% if (inStockFormats && inStockFormats.length > 0) {
+                                                                            var firstFmt = inStockFormats[0];
+                                                                            var fmtOrigPrice = parseFloat(firstFmt.price);
+                                                                            var fmtDisc = parseFloat(firstFmt.discount);
+                                                                            var fmtNewPrice = fmtOrigPrice - (fmtOrigPrice * fmtDisc / 100);
+                                                                            var fmtYouSave = (fmtOrigPrice - fmtNewPrice).toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,");
+                                                                        %>
+                                                                        <div class="price-row">
+                                                                            <span class="final-price" id="format-final-price">
+                                                                                ₹ <%= fmtNewPrice.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %>
+                                                                            </span>
+                                                                            <span class="mrp-text">M.R.P.:</span>
+                                                                            <span class="price-strike" id="format-mrp">₹ <%= fmtOrigPrice.toFixed(2) %></span>
+                                                                        </div>
+                                                                        <div class="save-row">
+                                                                            <span class="you-save" id="format-you-save">
+                                                                                You Save: ₹ <%= fmtYouSave %> (<%= fmtDisc %>% OFF)
+                                                                            </span>
+                                                                        </div>
+                                                                        <% } else { %>
                                                                         <div class="price-row">
                                                                             <span class="final-price">
                                                                                 <% if (new_price < 0) { %>
                                                                                     ₹ 0.00
-                                                                                    <% } else { %>
-                                                                                        ₹ <%=
-                                                                                            new_price.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                                                            ) %>
-                                                                                            <% } %>
+                                                                                <% } else { %>
+                                                                                    ₹ <%= new_price.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %>
+                                                                                <% } %>
                                                                             </span>
-
                                                                             <span class="mrp-text">M.R.P.:</span>
-                                                                            <span class="price-strike">₹ <%=
-                                                                                    viewlist.price %></span>
+                                                                            <span class="price-strike">₹ <%= viewlist.price %></span>
                                                                         </div>
-
                                                                         <div class="save-row">
                                                                             <span class="you-save">
-                                                                                You Save: ₹ <%= you_save_money %> (<%=
-                                                                                        viewlist.discount %>% OFF)
+                                                                                You Save: ₹ <%= you_save_money %> (<%= viewlist.discount %>% OFF)
                                                                             </span>
                                                                         </div>
+                                                                        <% } %>
 
                                                                         <div class="delivery-row">
                                                                             <strong>Delivery:</strong>
@@ -759,22 +809,19 @@
                                                                                                                                                 </div>
                                                                                                                                                 <% }
                                                                                                                                                     %>
-                                                                                                                                                    <% if(viewlist.book_binding)
-                                                                                                                                                        {
-                                                                                                                                                        %>
+                                                                                                                                                    <% var defaultFormatName = (typeof inStockFormats !== 'undefined' && inStockFormats.length > 0) ? inStockFormats[0].format_name : viewlist.book_binding;
+                                                                                                                                                       if(defaultFormatName) { %>
                                                                                                                                                         <div
                                                                                                                                                             class="detail-item">
                                                                                                                                                             <span
                                                                                                                                                                 class="detail-label">Book
                                                                                                                                                                 Binding:</span>
                                                                                                                                                             <span
-                                                                                                                                                                class="detail-value">
-                                                                                                                                                                <%= viewlist.book_binding
-                                                                                                                                                                    %>
+                                                                                                                                                                class="detail-value" id="book-binding-value">
+                                                                                                                                                                <%= defaultFormatName %>
                                                                                                                                                             </span>
                                                                                                                                                         </div>
-                                                                                                                                                        <% }
-                                                                                                                                                            %>
+                                                                                                                                                        <% } %>
                                                                                                                                                             <hr
                                                                                                                                                                 class="divider">
                                                                     </div>
@@ -841,6 +888,8 @@
                                                                                                     <input type="hidden"
                                                                                                         name="product_id"
                                                                                                         value="<%= viewlist.id %>">
+                                                                    <input type="hidden" name="format_type_id" id="cart_format_type_id"
+                                                                        value="<%= (inStockFormats && inStockFormats.length > 0) ? inStockFormats[0].format_type_id : '' %>">
                                                                                                 </div>
                                                                                             </div>
                                                                                         </div>
@@ -1175,6 +1224,43 @@
         <!-- <script src="<%= baseURL %>assets/js/product_details.js"></script> -->
         <script src="https://hammerjs.github.io/dist/hammer.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/foundation/6.3.1/js/foundation.min.js"></script>
+
+        <script>
+            $(document).ready(function() {
+                $('input[name="format_type_id"]').on('change', function() {
+                    var sel = $(this);
+                    var price = parseFloat(sel.data('price'));
+                    var discount = parseFloat(sel.data('discount'));
+                    var discountedPrice = parseFloat(sel.data('discounted-price'));
+                    var save = parseFloat(sel.data('save'));
+                    var qty = parseInt(sel.data('quantity'));
+
+                    $('.format-option').css({'border-color':'#ddd','background':'#fff'});
+                    sel.closest('.format-option').css({'border-color':'#00dae4','background':'#f0fdfe'});
+
+                    var formattedPrice = discountedPrice.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,");
+                    var formattedSave = save.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,");
+                    $('#format-final-price').text('₹ ' + formattedPrice);
+                    $('#format-mrp').text('₹ ' + price.toFixed(2));
+                    $('#format-you-save').text('You Save: ₹ ' + formattedSave + ' (' + discount + '% OFF)');
+
+                    if (qty > 0) {
+                        $('#stock-status').html('<span class="value text-green" style="color: green">In Stock</span>');
+                        $('input[name="quantity"]').attr('max', qty);
+                        $('button[type="submit"]').prop('disabled', false);
+                    } else {
+                        $('#stock-status').html('<span class="value text-red">Out of Stock</span>');
+                        $('button[type="submit"]').prop('disabled', true);
+                    }
+
+                    $('#cart_format_type_id').val(sel.val());
+                    var formatName = sel.data('format-name');
+                    if (formatName && $('#book-binding-value').length) {
+                        $('#book-binding-value').text(formatName);
+                    }
+                });
+            });
+        </script>
 
         <!-- Inline scripts -->
         <script>

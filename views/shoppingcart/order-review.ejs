@@ -115,9 +115,10 @@
                                     <tbody>
                                         <% items.forEach((list, index)=> { %>
                                             <% let unitPrice=(list.productType==2) ? Number(list.groceyProductPrice ||
-                                                0) : Number(list.price || 0); let unitDiscount=(list.productType==2) ?
-                                                Number(list.unitDiscount || 0) : Number(list.discount || 0); let
-                                                lineBase=unitPrice * Number(list.cartquantity || 0); let
+                                                0) : (list.format_price ? Number(list.format_price) : Number(list.price || 0));
+                                                let unitDiscount=(list.productType==2) ?
+                                                Number(list.unitDiscount || 0) : (list.format_discount !== null && list.format_discount !== undefined && list.productType==1 ? Number(list.format_discount) : Number(list.discount || 0));
+                                                let lineBase=unitPrice * Number(list.cartquantity || 0); let
                                                 lineTotal=lineBase - ((lineBase / 100) * unitDiscount); %>
                                                 <tr>
                                                     <td>
@@ -136,6 +137,9 @@
                                                                 <% } %>
                                                                             <span style="margin-left:12px;">
                                                                                 <%= list.name %>
+                                                                                <% if(list.format_name) { %>
+                                                                                    <br><small style="color:#555; background:#f0f0f0; padding:2px 6px; border-radius:3px;"><%= list.format_name %></small>
+                                                                                <% } %>
                                                                             </span>
                                                         </div>
                                                     </td>

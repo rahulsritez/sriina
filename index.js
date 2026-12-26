@@ -304,6 +304,7 @@ app.post("/adminupdateproduct", routes.authGaurd, user.AdminUpdateProduct);
 app.post("/editproduct", routes.authGaurd, user.Editproduct);
 app.post("/updateproduct", routes.authGaurd, user.Updateproduct);
 app.post("/deleteproduct", routes.authGaurd, user.Deleteproduct);
+app.get("/get-product-formats", routes.authGaurd, user.getProductFormats);
 app.post("/checkuniqueISBM13", routes.authGaurd, user.checkUniqueISBM13);
 app.post("/userresetpwd", parseForm, csrfProtection, user.userResetPwd);
 app.post("/delay_box_massege", parseForm, csrfProtection, order.delayBoxMassege);

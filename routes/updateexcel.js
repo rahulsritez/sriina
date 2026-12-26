@@ -244,10 +244,28 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
           data.created_at,
           data.updated_at,
         ]);
-        await db
+        var insertResult = await db
           .promise()
           .query(`INSERT INTO products (${insertColumns.join(", ")}) VALUES ?`, [values]);
         job.added += batch.length;
+        // Auto-create product_formats from book_binding for newly inserted products
+        var firstInsertId = insertResult[0].insertId;
+        for (var bi = 0; bi < batch.length; bi++) {
+          var bData = batch[bi];
+          var bProdId = firstInsertId + bi;
+          if (bData.book_binding) {
+            var [ftRows] = await db.promise().query("SELECT id FROM format_types WHERE name = ?", [bData.book_binding]);
+            var bFtId = ftRows.length ? ftRows[0].id : null;
+            if (!bFtId) {
+              var [ftIns] = await db.promise().query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [bData.book_binding]);
+              bFtId = ftIns.insertId;
+            }
+            await db.promise().query(
+              "INSERT IGNORE INTO product_formats (product_id, format_type_id, price, discount, quantity, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, NOW(), NOW())",
+              [bProdId, bFtId, bData.price || 0, bData.discount || 0, bData.quantity || 0]
+            );
+          }
+        }
       } catch (batchError) {
         console.error("Import job " + jobId + ": insert batch failed:", batchError.message);
         job.failed += batch.length;

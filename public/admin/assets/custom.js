@@ -365,7 +365,6 @@ $("#products_tbl").on("click", ".edit_products", function () {
     var tax_included = $(this).data("tax_included");
     var author = $(this).data("author");
     var book_edition = $(this).data("book_edition");
-    var book_binding = $(this).data("book_binding");
     var publisher = $(this).data("publisher");
     var publishing_year = $(this).data("publishing_year");
     var product_type = $(this).data("product_type");
@@ -402,7 +401,6 @@ $("#products_tbl").on("click", ".edit_products", function () {
     setSelectValue("#edit_language", language);
     setSelectValue("#edit_category", cat_id, categoryname);
     $("#edit_no_of_pages").val(no_of_pages);
-    setSelectValue("#edit_book_binding", book_binding);
     $("#edit_weight").val(weight);
     $("#edit_included").val(tax_included);
     $("#edit_status").val(status);

@@ -107,6 +107,7 @@
                                             <td class="romove-item">
                                                <form action="/delete-cart" method="post">
                                                 <input type="hidden" name="product_id" value="<%= list.productId %>">
+                                                <input type="hidden" name="format_type_id" value="<%= list.format_type_id || '' %>">
                                                 <button class="btn btn-danger" type="submit"><i class="fa fa-trash-o"></i></button>
                                                </form>
                                                 <!-- <a onclick="deleteFromCart('<%= list.productId %>')" title="cancel" class="icon"><i class="fa fa-trash-o"></i></a> -->
@@ -136,6 +137,9 @@
                                                     <h4 class="cart-product-description">
                                                         <a target="_blank" href="/book/<%= list.slug %>"><%= list.name %></a>
                                                     </h4>
+                                                    <% if(list.format_name) { %>
+                                                        <span style="font-size:12px; color:#555; background:#f0f0f0; padding:2px 8px; border-radius:4px;"><%= list.format_name %></span>
+                                                    <% } %>
                                                 <% } else if(list.productType==2) {%>
                                                     <h4 class="cart-product-description">
                                                         <a target="_blank" href="p/groceries/<%= list.slug %>/<%= base64.encode(list.productId) %>"><%= list.name %></a>
@@ -176,10 +180,11 @@
                                                 total+= afterdiscount;
                                                 CartId = list.CartId; -->
                                             <%
+                                                var usePrice = (list.format_price && list.productType==1) ? parseFloat(list.format_price) : parseFloat(list.price);
+                                                var useDiscount = (list.format_discount !== null && list.format_discount !== undefined && list.productType==1) ? parseFloat(list.format_discount) : parseFloat(list.discount);
 
-
-                                                let newTotal = (list.price) * (list.quantity);
-                                                let afterdiscount = (newTotal)-(newTotal/100)*list.discount;
+                                                let newTotal = usePrice * (list.quantity);
+                                                let afterdiscount = (newTotal)-(newTotal/100)*useDiscount;
 
                                                 let newTotalGrocery = (list.groceyProductPrice) * (list.quantity);
                                                 let afterDiscountGroceryPrice = (newTotalGrocery)-(newTotalGrocery/100)*list.unitDiscount;
