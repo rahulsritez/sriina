@@ -101,4 +101,8 @@ async function syncFormatsAfterUpdate(conn, rows) {
   return unclear;
 }
 
-module.exports = { canonicalBinding, syncFormatsAfterUpdate };
+function isImportFormat(name) {
+  return Object.values(BINDING_VARIANTS).some((known) => known && known.toLowerCase() === name.toLowerCase());
+}
+
+module.exports = { canonicalBinding, syncFormatsAfterUpdate, isImportFormat };
