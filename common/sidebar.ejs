@@ -216,6 +216,14 @@
 						<p> Web Settings </p>
 					</a>
 				</li>
+				<% if (user && user.type == 1) { %>
+				<li class="nav-item">
+					<a href="/product-formats" class="nav-link">
+						<i class="nav-icon fas fa-book"></i>
+						<p> Product Formats </p>
+					</a>
+				</li>
+				<% } %>
 				<li class="nav-item">
 					<a href="/logout" class="nav-link">
 						<i class="nav-icon fas fa-sign-out-alt"></i>

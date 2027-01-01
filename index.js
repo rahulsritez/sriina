@@ -15,6 +15,7 @@ var express = require("express"),
   uploadcsv = require("./routes/uploadcsv"),
   updateexcel = require("./routes/updateexcel"),
   state = require("./routes/state"),
+  productformat = require("./routes/productformat"),
   http = require("http"),
   path = require("path");
 
@@ -261,6 +262,10 @@ app.get("/subcategorypage", user.subcategorypage);
 app.get("/customerpage", csrfProtection, user.customerpage);
 app.get("/web_settings", csrfProtection, user.webSetting);
 app.post("/updatepermission", user.updatePermission);
+app.get("/product-formats", productformat.adminOnly, csrfProtection, productformat.list);
+app.post("/add-product-format", productformat.adminOnly, csrfProtection, productformat.add);
+app.post("/update-product-format", productformat.adminOnly, csrfProtection, productformat.update);
+app.post("/delete-product-format", productformat.adminOnly, csrfProtection, productformat.remove);
 app.post("/addcountry", user.Addcountry);
 app.post("/editcountry", user.Editcountry);
 app.post("/updatecountry", user.Updatecountry);

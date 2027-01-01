@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Books Store | <%= title %></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="/plugins/datatables-responsive/css/responsive.bootstrap4.min.css">
+  <%- include ("../../common/css") %>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div class="wrapper">
+<%- include ("../../common/top_nav") %>
+<%- include ("../../common/sidebar") %>
+  <div class="content-wrapper">
+    <div class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h1 class="m-0 text-dark"><%= title %></h1>
+          </div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+              <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+              <li class="breadcrumb-item active"><%= title %></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+    <section class="content">
+      <div class="container-fluid">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title float-right">
+              <button type="button" class="btn btn-default" data-toggle="modal" data-target="#addFormatModal">Add Product Format</button>
+            </h3>
+          </div>
+          <% [[message, "success"], [errors, "danger"]].forEach(([texts, color]) => { %>
+            <% if (texts.length > 0) { %>
+              <div class="alert alert-<%= color %> alert-dismissible show" role="alert">
+                <%= texts.join(" ") %>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+            <% } %>
+          <% }); %>
+          <div class="card-body">
+            <table id="product_formats_tbl" class="table table-bordered table-striped">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Books</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% formats.forEach((format, index) => { %>
+                  <tr>
+                    <td><%= index + 1 %></td>
+                    <td><%= format.name %></td>
+                    <td><%= format.book_count %></td>
+                    <td>
+                      <% if (format.status) { %><span class="text-success">Active</span><% } else { %><span class="text-danger">Inactive</span><% } %>
+                    </td>
+                    <td>
+                      <button type="button" class="edit_format btn btn-info btn-sm" data-id="<%= format.id %>" data-name="<%= format.name %>" data-status="<%= format.status ? 1 : 0 %>"><i class="fas fa-pencil-alt"></i> Edit</button>
+                      <button type="button" class="delete_format btn btn-danger btn-sm" data-id="<%= format.id %>" data-name="<%= format.name %>"><i class="fas fa-trash"></i> Delete</button>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <% [
+    { key: "add", heading: "Add Product Format", action: "/add-product-format" },
+    { key: "edit", heading: "Edit Product Format", action: "/update-product-format" },
+  ].forEach((form) => { %>
+    <div class="modal fade" id="<%= form.key %>FormatModal" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 class="modal-title"><%= form.heading %></h4>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <form action="<%= form.action %>" method="post" autocomplete="off">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <% if (form.key === "edit") { %><input type="hidden" name="id" id="edit_format_id"><% } %>
+            <div class="modal-body">
+              <div class="form-group">
+                <label for="<%= form.key %>_format_name">Name</label>
+                <input type="text" class="form-control" id="<%= form.key %>_format_name" name="name" placeholder="e.g. Spiral Bound" maxlength="<%= maxNameLength %>" required>
+              </div>
+              <div class="form-group">
+                <label for="<%= form.key %>_format_status">Status</label>
+                <select class="form-control" id="<%= form.key %>_format_status" name="status" required>
+                  <option value="1">Active</option>
+                  <option value="0">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+              <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+              <button type="submit" class="btn btn-primary">Submit</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+
+  <form id="delete_format_form" action="/delete-product-format" method="post" style="display:none;">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="id" id="delete_format_id">
+  </form>
+<%- include ("../../common/footer") %>
+</div>
+<%- include ("../../common/js") %>
+<script type="text/javascript">
+// before the DataTable setup, and delegated, so it also works for rows on other table pages
+$(document).on("click", ".edit_format", function () {
+  $("#edit_format_id").val($(this).data("id"));
+  $("#edit_format_name").val($(this).attr("data-name"));
+  $("#edit_format_status").val($(this).data("status"));
+  $("#editFormatModal").modal("show");
+});
+$(document).on("click", ".delete_format", function () {
+  if (!confirm('Do you want to delete the format "' + $(this).attr("data-name") + '"?')) return;
+  $("#delete_format_id").val($(this).data("id"));
+  $("#delete_format_form").submit();
+});
+$(function () {
+  $("#product_formats_tbl").DataTable({ responsive: true, autoWidth: false });
+});
+</script>
+</body>
+</html>
