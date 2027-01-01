@@ -934,8 +934,18 @@
                                         });
 
                                         // --- Edit modal: load format data via AJAX ---
+                                        // price/discount/stock of a book that has no format yet (binding unknown), otherwise null
+                                        var editBookWithoutFormat = null;
+
                                         function syncEditFormatFields() {
                                           var checked = $('#edit_format_rows .edit-format-checkbox:checked').first();
+                                          if (!checked.length && editBookWithoutFormat) {
+                                            // nothing ticked: keep the book's own values instead of saving stock 0
+                                            $('#edit_price').val(editBookWithoutFormat.price);
+                                            $('#edit_discount').val(editBookWithoutFormat.discount);
+                                            $('#edit_quantity').val(editBookWithoutFormat.quantity);
+                                            return;
+                                          }
                                           if (checked.length) {
                                             var fid = checked.val();
                                             $('#edit_price').val($('#edit_format_price_' + fid).val() || 0);
@@ -955,6 +965,8 @@
                                           // Reset all edit format rows
                                           $('#edit_format_rows .edit-format-checkbox').prop('checked', false);
                                           $('#edit_format_rows input[type="number"]').val(0);
+                                          editBookWithoutFormat = null;
+                                          $('#edit_format_rows .edit-format-checkbox').off('change.prefill');
 
                                           if (productId) {
                                             $.get('/get-product-formats?product_id=' + productId, function(data) {
@@ -967,6 +979,20 @@
                                                   $('#edit_format_quantity_' + fid).val(pf.quantity);
                                                 });
                                                 syncEditFormatFields();
+                                              } else {
+                                                editBookWithoutFormat = {
+                                                  price: $('#edit_price').val() || 0,
+                                                  discount: $('#edit_discount').val() || 0,
+                                                  quantity: $('#edit_quantity').val() || 0
+                                                };
+                                                // the first format ticked starts with the book's current values, not 0
+                                                $('#edit_format_rows .edit-format-checkbox').on('change.prefill', function() {
+                                                  $('#edit_format_rows .edit-format-checkbox').off('change.prefill');
+                                                  var fid = $(this).val();
+                                                  $('#edit_format_price_' + fid).val(editBookWithoutFormat.price);
+                                                  $('#edit_format_discount_' + fid).val(editBookWithoutFormat.discount);
+                                                  $('#edit_format_quantity_' + fid).val(editBookWithoutFormat.quantity);
+                                                });
                                               }
                                             });
                                           }

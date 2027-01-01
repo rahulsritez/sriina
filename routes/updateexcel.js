@@ -1,3 +1,5 @@
+const { canonicalBinding, syncFormatsAfterUpdate } = require("../helpers/bookFormats");
+
 const NUMERIC_PRODUCT_FIELDS = new Set([
   "price",
   "discount",
@@ -174,6 +176,9 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
         }
       }
 
+      // save one wording per format ("Hardback" -> "Hardcover")
+      if ("book_binding" in data) data.book_binding = canonicalBinding(data.book_binding);
+
       data.slug = slugify(data.name, {
         replacement: "-",
         lower: true,
@@ -253,11 +258,13 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
         for (var bi = 0; bi < batch.length; bi++) {
           var bData = batch[bi];
           var bProdId = firstInsertId + bi;
-          if (bData.book_binding) {
-            var [ftRows] = await db.promise().query("SELECT id FROM format_types WHERE name = ?", [bData.book_binding]);
+          // "Hardback", "hard cover"... must use the existing Hardcover format, not create a new one
+          var bFormatName = canonicalBinding(bData.book_binding);
+          if (bFormatName) {
+            var [ftRows] = await db.promise().query("SELECT id FROM format_types WHERE name = ?", [bFormatName]);
             var bFtId = ftRows.length ? ftRows[0].id : null;
             if (!bFtId) {
-              var [ftIns] = await db.promise().query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [bData.book_binding]);
+              var [ftIns] = await db.promise().query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [bFormatName]);
               bFtId = ftIns.insertId;
             }
             await db.promise().query(
@@ -279,8 +286,13 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
     );
 
     // one CASE-based UPDATE per batch (each row can set different values) instead of one UPDATE per row
+    let needsFormatCheck = 0;
     for (const batch of toBatches(toUpdate, IMPORT_BATCH_SIZE)) {
+      // products and product_formats are saved together or not at all
+      let conn;
       try {
+        conn = await db.promise().getConnection();
+        await conn.beginTransaction();
         const params = [];
         const setClause = updatableFields
           .map((field) => {
@@ -293,16 +305,21 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
           .concat("updated_at = NOW()")
           .join(", ");
         const codes = batch.map((data) => data.isbn13);
-        await db
-          .promise()
-          .query(
-            `UPDATE products SET ${setClause} WHERE isbn13 IN (${codes.map(() => "?").join(",")})`,
-            [...params, ...codes]
-          );
+        await conn.query(
+          `UPDATE products SET ${setClause} WHERE isbn13 IN (${codes.map(() => "?").join(",")})`,
+          [...params, ...codes]
+        );
+        // the site shows and charges the product_formats price, so it has to follow
+        const unclear = await syncFormatsAfterUpdate(conn, batch);
+        await conn.commit();
+        needsFormatCheck += unclear;
         job.updated += batch.length;
       } catch (batchError) {
+        if (conn) await conn.rollback().catch(() => {});
         console.error("Import job " + jobId + ": update batch failed:", batchError.message);
         job.failed += batch.length;
+      } finally {
+        if (conn) conn.release();
       }
       job.processed = job.added + job.updated + job.failed;
     }
@@ -310,6 +327,9 @@ async function runImportJob(jobId, exFile, mapped_fields, userId) {
     job.status = "done";
     job.finishedAt = Date.now();
     job.message = `Upload completed. ${job.added} added, ${job.updated} updated, ${job.skipped} skipped (invalid book code or missing data), ${job.failed} failed.`;
+    if (needsFormatCheck) {
+      job.message += ` ${needsFormatCheck} book(s) have several formats and the sheet does not say which one to change: their format prices and stock were left as they are, please check them in the product list.`;
+    }
   } catch (error) {
     console.error("Import job " + jobId + " failed:", error);
     job.status = "error";

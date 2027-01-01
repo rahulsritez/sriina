@@ -1,3 +1,5 @@
+const { canonicalBinding } = require("../helpers/bookFormats");
+
 const NUMERIC_PRODUCT_FIELDS = new Set([
   "price",
   "discount",
@@ -5,6 +7,13 @@ const NUMERIC_PRODUCT_FIELDS = new Set([
   "quantity",
   "cat_id",
 ]);
+
+async function findOrCreateFormat(name) {
+  const [rows] = await db.promise().query("SELECT id FROM format_types WHERE name = ? ORDER BY id LIMIT 1", [name]);
+  if (rows.length) return rows[0].id;
+  const [created] = await db.promise().query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [name]);
+  return created.insertId;
+}
 
 exports.findMissingImage = (req, res) => {
   const axios = require("axios");
@@ -240,6 +249,7 @@ exports.saveExcelFileData = (req, res, next) => {
       var uploaded = 0;
       var seenIsbn13 = new Set();
 
+      const formatIds = new Map(); // format name -> promise of its format_types id
       const promises = newBooksArr.map(async (row, index, array) => {
         total += 1;
         var is_valid_record = true;
@@ -381,7 +391,8 @@ exports.saveExcelFileData = (req, res, next) => {
           data["author_details"] = data["author_details"];
         }
         if (data["book_binding"]) {
-          data["book_binding"] = data["book_binding"];
+          // save one wording per format ("Hardback" -> "Hardcover")
+          data["book_binding"] = canonicalBinding(data["book_binding"]);
         }
 
         data["product_type"] = 1;
@@ -448,13 +459,13 @@ exports.saveExcelFileData = (req, res, next) => {
           if (results && results.affectedRows && results.insertId) {
             uploaded += 1;
             // Auto-create product_formats entry from book_binding
-            if (data["book_binding"]) {
-              var ftRows = await new Promise((r, rj) => db.query("SELECT id FROM format_types WHERE name = ?", [data["book_binding"]], (e, rs) => e ? rj(e) : r(rs)));
-              var ftId = ftRows.length ? ftRows[0].id : null;
-              if (!ftId) {
-                var ftInsert = await new Promise((r, rj) => db.query("INSERT INTO format_types (name, status, created_at) VALUES (?, 1, NOW())", [data["book_binding"]], (e, rs) => e ? rj(e) : r(rs)));
-                ftId = ftInsert.insertId;
-              }
+            // ("Hardback", "hard cover"... use the existing Hardcover format)
+            const formatName = canonicalBinding(data["book_binding"]);
+            if (formatName) {
+              // rows are saved in parallel: share one lookup per format so it is created only once
+              const formatKey = formatName.toLowerCase();
+              if (!formatIds.has(formatKey)) formatIds.set(formatKey, findOrCreateFormat(formatName));
+              const ftId = await formatIds.get(formatKey);
               await new Promise((r, rj) => db.query(
                 "INSERT INTO product_formats (product_id, format_type_id, price, discount, quantity, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, NOW(), NOW())",
                 [results.insertId, ftId, data["price"] || 0, data["discount"] || 0, data["quantity"] || 0],
