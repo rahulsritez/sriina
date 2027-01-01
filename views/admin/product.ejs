@@ -232,7 +232,6 @@
                                             data-meta_title="<%= list.meta_title %>"
                                             data-meta_description="<%= list.meta_description %>"
                                             data-status="<%= list.status %>"
-                                            data-book_binding="<%= list.book_binding %>"
                                             data-target="#myModaledit" data-toggle="modal"><i
                                             class="fas fa-pencil-alt"></i>Edit</a>
                                             <% if(user.type !=2 && user.type !=3 && user.type !=5) { %>
@@ -345,34 +344,9 @@
                                       </div>
                                       <div class="row mb-2">
                                         <div class="col-md-4">
-                                          <label class="control-label label-margin">Price</label>
-                                          <input type="number" class="form-control" id="price" placeholder="Price"
-                                          name="price" required onkeypress="return isNumber(event)">
-                                        </div>
-                                        <div class="col-md-4">
-                                          <label class="control-label label-margin">Unit</label>
-                                          <input type="number" class="form-control" id="unit_price" placeholder="Unit Price"
-                                          name="unit price" oninput="calculateDiscount(event)">
-                                        </div>
-                                        <div class="col-md-4">
-                                          <label class="control-label label-margin">Discount</label>
-                                          <input type="number" class="form-control" id="discount" placeholder="Discount"
-                                          name="discount" step="0.01">
-                                        </div>
-                                      </div>
-                                      <div class="row mb-2">
-                                        <div class="col-md-4">
                                           <label class="control-label label-margin">Delivery Charges</label>
                                           <input type="number" class="form-control" id="delivery_charge"
                                           placeholder="Delivery Charge" name="delivery_charge" value="0">
-                                        </div>
-                                        <div class="col-md-4">
-                                          <label class="control-label label-margin">Book Binding</label>
-                                          <select name="book_binding" id="book_binding" class="form-control">
-                                            <option value="0">-Select book binding-</option>
-                                            <option value="Paperback">Paperback</option>
-                                            <option value="Hardcover">Hardcover</option>
-                                          </select>
                                         </div>
                                         <div class="col-md-4">
                                           <label class="control-label label-margin">Books Type</label>
@@ -387,12 +361,64 @@
                                             <option value="7">Special Product</option>
                                           </select>
                                         </div>
-                                      </div>
-                                      <div class="row mb-2">
                                         <div class="col-md-4">
-                                          <label class="control-label label-margin">Quantity</label>
+                                          <label class="control-label label-margin">Quantity (Total) <small style="color:#999;">(Auto-calculated)</small></label>
                                           <input type="number" class="form-control" id="quantity" placeholder="Quantity"
-                                          name="quantity" required onkeypress="return isNumber(event)">
+                                          name="quantity" required readonly style="background-color:#f0f0f0;" onkeypress="return isNumber(event)">
+                                        </div>
+                                      </div>
+
+                                      <!-- Book Format Pricing Section -->
+                                      <div class="row mb-2">
+                                        <div class="col-md-12">
+                                          <label class="control-label label-margin"><strong>Book Formats & Pricing</strong></label>
+                                          <p class="text-muted" style="font-size:12px; margin-bottom:10px;">Select one or more formats and set price, discount, and stock for each.</p>
+                                        </div>
+                                      </div>
+                                      <div id="add_format_rows">
+                                        <% if(format_types && format_types.length > 0) { %>
+                                          <table class="table table-bordered" style="margin-bottom:10px;">
+                                            <thead style="background:#f4f6f9;">
+                                              <tr>
+                                                <th style="width:30%;">Format</th>
+                                                <th style="width:25%;">Price (₹)</th>
+                                                <th style="width:20%;">Discount %</th>
+                                                <th style="width:25%;">Stock</th>
+                                              </tr>
+                                            </thead>
+                                            <tbody>
+                                          <% format_types.forEach(function(ft, idx) { %>
+                                              <tr class="format-row" data-format-id="<%= ft.id %>">
+                                                <td>
+                                                  <div class="form-check" style="margin:0;">
+                                                    <input type="checkbox" class="form-check-input format-checkbox" name="format_enabled_<%= ft.id %>" value="<%= ft.id %>" id="add_format_<%= ft.id %>" <%= idx === 0 ? 'checked' : '' %>>
+                                                    <label class="form-check-label" for="add_format_<%= ft.id %>" style="font-weight:600;"><%= ft.name %></label>
+                                                  </div>
+                                                </td>
+                                                <td>
+                                                  <input type="number" class="form-control format-price" placeholder="0.00" name="format_price_<%= ft.id %>" step="0.01" min="0" value="0">
+                                                </td>
+                                                <td>
+                                                  <input type="number" class="form-control" placeholder="0" name="format_discount_<%= ft.id %>" step="0.01" min="0" max="100" value="0">
+                                                </td>
+                                                <td>
+                                                  <input type="number" class="form-control" placeholder="0" name="format_quantity_<%= ft.id %>" min="0" value="0">
+                                                </td>
+                                              </tr>
+                                          <% }); %>
+                                            </tbody>
+                                          </table>
+                                        <% } %>
+                                      </div>
+                                      <!-- Hidden fields for backward compat (populated by JS from first checked format) -->
+                                      <input type="hidden" name="price" id="price" value="0">
+                                      <input type="hidden" name="discount" id="discount" value="0">
+
+                                      <div class="row mb-2">
+                                        <div class="col-md-4" style="display:none;">
+                                          <label class="control-label label-margin">Quantity</label>
+                                          <input type="number" class="form-control" placeholder="Quantity"
+                                          name="quantity_hidden" value="0">
                                         </div>
 
                                         <div class="col-md-4">
@@ -631,38 +657,69 @@
                                                       </div>
                                                     </div>
                                                     <div class="row mb-2">
-                                                      <div class="col-md-3">
-                                                        <label class="control-label label-margin">Price</label>
-                                                        <input type="number" class="form-control" id="edit_price" placeholder="Price"
-                                                        name="edit_price" required>
-                                                      </div>
-                                                      <div class="col-md-3">
-                                                        <label class="control-label label-margin">Discount</label>
-                                                        <input type="number" class="form-control" id="edit_discount"
-                                                        placeholder="Discount" name="edit_discount">
-                                                      </div>
-
-                                                      <div class="col-md-3">
+                                                      <div class="col-md-4">
                                                         <label class="control-label label-margin">Delivery Charge</label>
                                                         <input type="number" class="form-control" id="edit_delivery_charge"
                                                         placeholder="Delivery Charge" name="edit_delivery_charge">
                                                       </div>
-
-                                                      <div class="col-md-3">
-                                                        <label class="control-label label-margin">Book Binding</label>
-                                                        <select name="edit_book_binding" id="edit_book_binding" class="form-control">
-                                                          <option value="0">-Select book binding-</option>
-                                                          <option value="Paperback">Paperback</option>
-                                                          <option value="Hardcover">Hardcover</option>
-                                                        </select>
-                                                      </div>
-
-                                                    </div>
-                                                    <div class="row mb-2">
                                                       <div class="col-md-4">
-                                                        <label class="control-label label-margin">Quantity</label>
+                                                        <label class="control-label label-margin">Quantity (Total) <small style="color:#999;">(Auto-calculated)</small></label>
                                                         <input type="number" class="form-control" id="edit_quantity"
-                                                        placeholder="Quantity" name="edit_quantity" required>
+                                                        placeholder="Quantity" name="edit_quantity" required readonly style="background-color:#f0f0f0;">
+                                                      </div>
+                                                    </div>
+
+                                                    <!-- Edit Book Format Pricing Section -->
+                                                    <div class="row mb-2">
+                                                      <div class="col-md-12">
+                                                        <label class="control-label label-margin"><strong>Book Formats & Pricing</strong></label>
+                                                        <p class="text-muted" style="font-size:12px; margin-bottom:10px;">Select one or more formats and set price, discount, and stock for each.</p>
+                                                      </div>
+                                                    </div>
+                                                    <div id="edit_format_rows">
+                                                      <% if(format_types && format_types.length > 0) { %>
+                                                        <table class="table table-bordered" style="margin-bottom:10px;">
+                                                          <thead style="background:#f4f6f9;">
+                                                            <tr>
+                                                              <th style="width:30%;">Format</th>
+                                                              <th style="width:25%;">Price (₹)</th>
+                                                              <th style="width:20%;">Discount %</th>
+                                                              <th style="width:25%;">Stock</th>
+                                                            </tr>
+                                                          </thead>
+                                                          <tbody>
+                                                        <% format_types.forEach(function(ft) { %>
+                                                            <tr class="edit-format-row" data-format-id="<%= ft.id %>">
+                                                              <td>
+                                                                <div class="form-check" style="margin:0;">
+                                                                  <input type="checkbox" class="form-check-input edit-format-checkbox" name="edit_format_enabled_<%= ft.id %>" value="<%= ft.id %>" id="edit_format_<%= ft.id %>">
+                                                                  <label class="form-check-label" for="edit_format_<%= ft.id %>" style="font-weight:600;"><%= ft.name %></label>
+                                                                </div>
+                                                              </td>
+                                                              <td>
+                                                                <input type="number" class="form-control edit-format-price" placeholder="0.00" name="edit_format_price_<%= ft.id %>" id="edit_format_price_<%= ft.id %>" step="0.01" min="0" value="0">
+                                                              </td>
+                                                              <td>
+                                                                <input type="number" class="form-control" placeholder="0" name="edit_format_discount_<%= ft.id %>" id="edit_format_discount_<%= ft.id %>" step="0.01" min="0" max="100" value="0">
+                                                              </td>
+                                                              <td>
+                                                                <input type="number" class="form-control" placeholder="0" name="edit_format_quantity_<%= ft.id %>" id="edit_format_quantity_<%= ft.id %>" min="0" value="0">
+                                                              </td>
+                                                            </tr>
+                                                        <% }); %>
+                                                          </tbody>
+                                                        </table>
+                                                      <% } %>
+                                                    </div>
+                                                    <!-- Hidden fields for backward compat -->
+                                                    <input type="hidden" name="edit_price" id="edit_price" value="0">
+                                                    <input type="hidden" name="edit_discount" id="edit_discount" value="0">
+
+                                                    <div class="row mb-2">
+                                                      <div class="col-md-4" style="display:none;">
+                                                        <label class="control-label label-margin">Quantity</label>
+                                                        <input type="number" class="form-control"
+                                                        placeholder="Quantity" name="edit_quantity_hidden" value="0">
                                                       </div>
 
                                                       <div class="col-md-4">
@@ -853,13 +910,93 @@
                                         function handleValueChange(page, count) {
                                           goToProductList(page, count, document.getElementById('searchitem').value.trim());
                                         }
-                                        // $(document).ready(function(){
-                                        //     $("form.ISBN13").on('keyup', function(e){
-                                        //         e.preventDefault();
-                                        //         var ISBN13 = $(".ISBN13").val();
-                                        //         alert(ISBN13);
-                                        //       });
-                                        // });
+
+                                        // --- Format pricing: sync hidden fields from first checked format ---
+                                        function syncAddFormatFields() {
+                                          var checked = $('#add_format_rows .format-checkbox:checked').first();
+                                          if (checked.length) {
+                                            var fid = checked.val();
+                                            $('#price').val($('input[name="format_price_' + fid + '"]').val() || 0);
+                                            $('#discount').val($('input[name="format_discount_' + fid + '"]').val() || 0);
+                                          }
+                                          var totalQty = 0;
+                                          $('#add_format_rows .format-checkbox:checked').each(function() {
+                                            totalQty += parseInt($('input[name="format_quantity_' + $(this).val() + '"]').val()) || 0;
+                                          });
+                                          $('#quantity').val(totalQty);
+                                        }
+                                        $(document).on('change input', '#add_format_rows .format-checkbox, #add_format_rows .format-price, #add_format_rows input[name^="format_quantity_"]', syncAddFormatFields);
+
+                                        // Toggle required on format price fields
+                                        $(document).on('change', '#add_format_rows .format-checkbox', function() {
+                                          var fid = $(this).val();
+                                          $('input[name="format_price_' + fid + '"]').prop('required', $(this).is(':checked'));
+                                        });
+
+                                        // --- Edit modal: load format data via AJAX ---
+                                        // price/discount/stock of a book that has no format yet (binding unknown), otherwise null
+                                        var editBookWithoutFormat = null;
+
+                                        function syncEditFormatFields() {
+                                          var checked = $('#edit_format_rows .edit-format-checkbox:checked').first();
+                                          if (!checked.length && editBookWithoutFormat) {
+                                            // nothing ticked: keep the book's own values instead of saving stock 0
+                                            $('#edit_price').val(editBookWithoutFormat.price);
+                                            $('#edit_discount').val(editBookWithoutFormat.discount);
+                                            $('#edit_quantity').val(editBookWithoutFormat.quantity);
+                                            return;
+                                          }
+                                          if (checked.length) {
+                                            var fid = checked.val();
+                                            $('#edit_price').val($('#edit_format_price_' + fid).val() || 0);
+                                            $('#edit_discount').val($('#edit_format_discount_' + fid).val() || 0);
+                                          }
+                                          var totalQty = 0;
+                                          $('#edit_format_rows .edit-format-checkbox:checked').each(function() {
+                                            totalQty += parseInt($('#edit_format_quantity_' + $(this).val()).val()) || 0;
+                                          });
+                                          $('#edit_quantity').val(totalQty);
+                                        }
+                                        $(document).on('change input', '#edit_format_rows .edit-format-checkbox, #edit_format_rows .edit-format-price, #edit_format_rows input[name^="edit_format_quantity_"]', syncEditFormatFields);
+
+                                        // Load product formats when edit modal opens
+                                        $('#myModaledit').on('shown.bs.modal', function() {
+                                          var productId = $('#edit_id').val();
+                                          // Reset all edit format rows
+                                          $('#edit_format_rows .edit-format-checkbox').prop('checked', false);
+                                          $('#edit_format_rows input[type="number"]').val(0);
+                                          editBookWithoutFormat = null;
+                                          $('#edit_format_rows .edit-format-checkbox').off('change.prefill');
+
+                                          if (productId) {
+                                            $.get('/get-product-formats?product_id=' + productId, function(data) {
+                                              if (data && data.length > 0) {
+                                                data.forEach(function(pf) {
+                                                  var fid = pf.format_type_id;
+                                                  $('#edit_format_' + fid).prop('checked', true);
+                                                  $('#edit_format_price_' + fid).val(pf.price);
+                                                  $('#edit_format_discount_' + fid).val(pf.discount);
+                                                  $('#edit_format_quantity_' + fid).val(pf.quantity);
+                                                });
+                                                syncEditFormatFields();
+                                              } else {
+                                                editBookWithoutFormat = {
+                                                  price: $('#edit_price').val() || 0,
+                                                  discount: $('#edit_discount').val() || 0,
+                                                  quantity: $('#edit_quantity').val() || 0
+                                                };
+                                                // the first format ticked starts with the book's current values, not 0
+                                                $('#edit_format_rows .edit-format-checkbox').on('change.prefill', function() {
+                                                  $('#edit_format_rows .edit-format-checkbox').off('change.prefill');
+                                                  var fid = $(this).val();
+                                                  $('#edit_format_price_' + fid).val(editBookWithoutFormat.price);
+                                                  $('#edit_format_discount_' + fid).val(editBookWithoutFormat.discount);
+                                                  $('#edit_format_quantity_' + fid).val(editBookWithoutFormat.quantity);
+                                                });
+                                              }
+                                            });
+                                          }
+                                        });
                                       </script>
                                     </body>
 

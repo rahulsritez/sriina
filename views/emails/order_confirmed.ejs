@@ -358,15 +358,17 @@
                                   </tr>
                               </thead>
                               <tbody>
-                                <% 
-                                  get_orders.forEach((list, index) => { 
-                                  var new_price = (list.price)-(list.price/100)*list.discount;
+                                <%
+                                  get_orders.forEach((list, index) => {
+                                  var usePrice = (list.format_price) ? parseFloat(list.format_price) : parseFloat(list.price);
+                                  var useDiscount = (list.format_discount !== null && list.format_discount !== undefined) ? parseFloat(list.format_discount) : parseFloat(list.discount);
+                                  var new_price = usePrice - (usePrice / 100) * useDiscount;
                                 %>
                                     <tr>
-                                        <td><%= list.name %></td>
+                                        <td><%= list.name %><% if(list.format_name) { %> (<%= list.format_name %>)<% } %></td>
                                         <td align="center"><%= list.cartquantity %></td>
-                                        <td align="center"><%= list.price %></td>
-                                        <td align="center"><%= list.discount %> %</td>
+                                        <td align="center"><%= usePrice.toFixed(2) %></td>
+                                        <td align="center"><%= useDiscount %> %</td>
                                         <td align="center"><%= (new_price).toFixed(2) %></td>
                                     </tr>
                                 <% }); %>

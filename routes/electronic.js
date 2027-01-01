@@ -11,13 +11,16 @@ exports.electronicIndex = function (req, res) {
 
 exports.getProductionTSVfile = function (req, res) {
   const sql = `
-      SELECT id, name, description, pre_order_status, quantity, slug, image, price, discount, 
-             currency_code, isbn, isbn13, publisher, cluster_subject, author_details, media_file_link, 
-             book_binding, age_books, no_of_volumes, cat_id, unit, measure_unit_code, created_at
-      FROM products 
-      WHERE status = 1 
-      AND is_deleted = 0 
-      AND created_at > '2025-01-01'
+      SELECT p.id, p.name, p.description, p.pre_order_status, p.quantity, p.slug, p.image, p.price, p.discount,
+             p.currency_code, p.isbn, p.isbn13, p.publisher, p.cluster_subject, p.author_details, p.media_file_link,
+             COALESCE(ft.name, p.book_binding) as book_binding, p.age_books, p.no_of_volumes, p.cat_id, p.unit, p.measure_unit_code, p.created_at
+      FROM products p
+      LEFT JOIN product_formats pf ON pf.product_id = p.id AND pf.is_deleted = 0
+      LEFT JOIN format_types ft ON ft.id = pf.format_type_id
+      WHERE p.status = 1
+      AND p.is_deleted = 0
+      AND p.created_at > '2025-01-01'
+      GROUP BY p.id
     `;
 
   db.query(sql, (err, rows) => {

@@ -4,369 +4,418 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>Books Store | Dashboard</title>
+    <title>Books Store | Invoice</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css">
-    <link rel="stylesheet" href="/plugins/datatables-responsive/css/responsive.bootstrap4.min.css">
-    <link rel="stylesheet" href="/plugins/css/invoice.css">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <%- include ("../../common/css") %>
-        <style>
-            @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap');
+    <style>
+        .invoice-wrap {
+            width: 850px;
+            margin: 20px auto;
+            background: #fff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-            body {
-                font-family: 'Roboto Mono', monospace;
-                margin: 20px;
-                background-color: #f5f7fa;
+        .inv-top-strip {
+            height: 5px;
+            background: linear-gradient(90deg, #0f6cb2, #00dae4);
+        }
+
+        .inv-header {
+            padding: 32px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid #eee;
+        }
+
+        .inv-header .inv-logo img {
+            max-width: 180px;
+            height: auto;
+            border-radius: 10px;
+            background: transparent;
+            border-style: none;
+            box-shadow: none;
+            float: none;
+        }
+
+        .inv-header .inv-right {
+            text-align: right;
+        }
+
+        .inv-header .inv-right .inv-label {
+            font-size: 11px;
+            color: #0f6cb2;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .inv-header .inv-right h2 {
+            font-size: 34px;
+            font-weight: 800;
+            color: #232f3e;
+            margin: 2px 0 8px;
+        }
+
+        .inv-header .inv-right .inv-meta {
+            font-size: 12px;
+            color: #888;
+            line-height: 1.8;
+        }
+
+        .inv-billing {
+            padding: 28px 40px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .inv-billing .inv-lbl {
+            font-size: 10px;
+            color: #0f6cb2;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+        }
+
+        .inv-billing .inv-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #232f3e;
+            margin-bottom: 4px;
+        }
+
+        .inv-billing p {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .inv-table {
+            width: calc(100% - 80px);
+            margin: 0 40px;
+            border-collapse: collapse;
+        }
+
+        .inv-table thead th {
+            background: #0f6cb2;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px 14px;
+            text-align: left;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .inv-table thead th:last-child {
+            text-align: right;
+        }
+
+        .inv-table thead th.inv-r {
+            text-align: right;
+        }
+
+        .inv-table thead th.inv-c {
+            text-align: center;
+        }
+
+        .inv-table tbody td {
+            padding: 14px;
+            font-size: 13px;
+            border-bottom: 1px solid #f2f2f2;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .inv-table tbody tr:nth-child(even) {
+            background: #f9fbfd;
+        }
+
+        .inv-r {
+            text-align: right;
+        }
+
+        .inv-c {
+            text-align: center;
+        }
+
+        .inv-item-title {
+            font-weight: 600;
+            color: #222;
+            display: block;
+        }
+
+        .inv-item-isbn {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 2px;
+            display: block;
+        }
+
+        .inv-item-format {
+            font-size: 11px;
+            color: #555;
+            margin-top: 2px;
+            display: block;
+        }
+
+        .inv-totals-wrap {
+            display: flex;
+            justify-content: flex-end;
+            padding: 24px 40px 30px;
+        }
+
+        .inv-totals {
+            width: 300px;
+        }
+
+        .inv-totals .inv-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+            font-size: 13px;
+            color: #666;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .inv-totals .inv-row .inv-l {
+            font-weight: 600;
+        }
+
+        .inv-totals .inv-total-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #232f3e;
+            border-top: 2px solid #0f6cb2;
+            margin-top: 6px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .inv-footer {
+            background: #232f3e;
+            color: #fff;
+            text-align: center;
+            padding: 14px;
+            font-size: 12px;
+            opacity: 0.9;
+            font-family: 'Inter', sans-serif;
+            margin-top: auto;
+        }
+
+        .inv-actions {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .inv-actions .btn {
+            margin: 0 5px;
+        }
+
+        @media print {
+            .main-sidebar,
+            .main-header,
+            .main-footer,
+            .content-wrapper > .inv-actions,
+            .action-column {
+                display: none !important;
             }
-
-            .invoice-container {
-                width: 83%;
-                margin: 1px 257px;
-                background: #ffffff;
-                padding: 30px;
-                border-radius: 10px;
-                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            .content-wrapper {
+                margin-left: 0 !important;
+                background: #fff !important;
+                padding: 0 !important;
             }
-
-            .invoice-header {
-                text-align: right;
+            .invoice-wrap {
+                width: 100% !important;
+                box-shadow: none !important;
+                margin: 0 !important;
             }
-
-            .invoice-header h2 {
-                margin: 0;
-                color: #333;
+            .inv-top-strip {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
-
-            .invoice-header p {
-                margin: 5px 0;
-                color: #666;
+            .inv-table thead th {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
-
-            .invoice-details {
-                display: flex;
-                justify-content: space-between;
-                margin-bottom: 20px;
+            .inv-footer {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
-
-            .invoice-details div {
-                width: 48%;
+            .invoice-wrap {
+                min-height: 100vh;
             }
-
-            .invoice-details .from,
-            .invoice-details .to {
-                text-align: left;
-            }
-
-            .invoice-details .to {
-                text-align: right;
-            }
-
-            .invoice-details p {
-                margin: 5px 0;
-                color: #444;
-            }
-
-            .payment-details {
-                text-align: right;
-                margin-bottom: 20px;
-            }
-
-            .payment-details p {
-                margin: 5px 0;
-                color: #444;
-            }
-
-            .order-details table {
-                width: 100%;
-                border-collapse: collapse;
-            }
-
-            .order-details th,
-            .order-details td {
-                border: 1px solid #ddd;
-                padding: 12px;
-                text-align: center;
-            }
-
-            .order-details th {
-                background-color: #7367F0;
-                z-index: 2;
-                font-weight: bold;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-            }
-
-
-            .order-details tr:nth-child(even) {
-                background-color: #f9f9f9;
-            }
-
-            .order-details tr:hover {
-                background-color: #f1f1f1;
-            }
-
-            .order-details .text-right {
-                text-align: right;
-            }
-
-            .order-details .action-column {
-                text-align: center;
-            }
-
-            .thank-you {
-                text-align: center;
-                margin-top: 20px;
-            }
-
-            img {
-                vertical-align: middle;
-                border-style: none;
-                float: inline-start;
-                background: rgb(0, 30, 255);
-            }
-
-            .logo {
-                display: block;
-                max-width: 200px;
-                height: auto;
-                border-radius: 12px;
-                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-                transition: transform 0.3s ease, box-shadow 0.3s ease;
-            }
-
-            .logo:hover {
-                transform: scale(1.05);
-                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-            }
-        </style>
+        }
+    </style>
 </head>
 
 <body class="hold-transition sidebar-mini layout-fixed">
 
     <div class="wrapper">
         <%- include ("../../common/top_nav") %>
-            <%- include ("../../common/sidebar") %>
+        <%- include ("../../common/sidebar") %>
 
-                <div class="invoice-container" id="printableArea">
-                    <div class="invoice-header">
-                        <img src="/assets/images/logo.png" alt="Sritez Logo" class="logo">
-                        <h2>Tax Invoice</h2>
-                        <p>Invoice Number: <strong>#<%= orderId %></strong></p>
-                        <p>Invoice Date: <strong>
-                                <%= moment(created_at).format('lll') %>
-                            </strong></p>
+        <div class="content-wrapper" style="background: #e8e8e8;">
+            <div class="invoice-wrap" id="printableArea">
+                <div class="inv-top-strip"></div>
+
+                <div class="inv-header">
+                    <div class="inv-logo">
+                        <img src="/assets/images/logo_black_text.png" alt="Sriina">
                     </div>
-                    &nbsp;
-                    &nbsp;
-                    <div class="invoice-details">
-                        <div class="from">
-                            <p>Sriina Internet Private Ltd</p>
-                            <p>RZ-126, INDRA PARK UTTAM NAGAR</p>
-                            <p>NEW DELHI, SOUTH WEST DELHI DL, 110059</p>
-                            <p>IN</p>
-                            <p><strong>PAN No:</strong> ABHCS6030P</p>
-                            <p><strong>CIN:</strong>U74999DL2021PTC391791</p>
-                        </div>
-                        <div class="to">
-                            <p class="lead" style="font-weight: 800 !important;"><strong>Billing Address:</strong></p>
-                            <% if(get_shipping_address) { %>
-                                <p>
-                                    <%= get_shipping_address.fullname %>
-                                </p>
-                                <p>
-                                    <%= get_shipping_address.house_address %>, <%= get_shipping_address.landmark %>
-                                            <%= get_shipping_address.colony_area %>
-                                </p>
-
-                                <p>
-                                    <%= get_shipping_address.city_town %>, <%= get_shipping_address.pincode %>
-                                </p>
-                                <p>Phone: <%= get_shipping_address.mobile %>
-                                </p>
-                                <% } %>
+                    <div class="inv-right">
+                        <div class="inv-label">Tax Invoice</div>
+                        <h2>INVOICE</h2>
+                        <div class="inv-meta">
+                            INV-<%= orderId %><br>
+                            <%= moment(created_at).format('MMMM D, YYYY') %>
                         </div>
                     </div>
-
-                    <hr />
-
-                    <div class="payment-details">
-                        <p class="lead" style="font-weight: 800 !important;"><strong>Payment details</strong></p>
-                        <p style="margin: 5px;">Date: <%= moment(created_at).format('lll') %>
-                        </p>
-                        <p style="margin: 5px;">Total Amount: ₹ <%= paid_amount %>
-                        </p>
-                        <p style="margin: 5px;">Payment Status: <%=result%>
-                        </p>
-                        <p style="margin: 5px;">Email: <%= getEmail?.email %>
-                        </p>
-                        <p style="margin: 5px;">Estimated time of delivery: within 7 Days</p>
-                    </div>
-
-                    <div class="order-details">
-                        <h3>Order Details</h3>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>ISBN</th>
-                                    <th>Description</th>
-                                    <th>Qty</th>
-                                    <th>Unit Price</th>
-                                    <th>Discount</th>
-                                    <th>Delivery Charge</th>
-                                    <th>Net Amount</th>
-                                    <th class="action-column">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% var total=0; var discount=0; var sub_total=0; var deliveryCharge1=0; %>
-                                    <% if (get_orders.length> 0) { %>
-                                        <% get_orders.forEach((list, index)=> {
-                                            var newTotal = (list.price) * (list.cartquantity);
-                                            let afterdiscount = newTotal - (newTotal / 100) * list.discount;
-                                            let price = parseFloat(list.price) || 0;
-                                            let deliveryCharge = parseFloat(list.delivery_charge) || 0;
-                                            let unitPrice = price;
-                                            deliveryCharge1 += deliveryCharge ;
-                                            total += afterdiscount + deliveryCharge;
-                                            discount += (newTotal - afterdiscount);
-                                            
-                                            sub_total += newTotal ;
-                                            %>
-                                            <tr id="invoice-print-<%= index %>">
-                                                <td class="text-center">
-                                                    <%= index + 1 %>
-                                                </td>
-                                                <td>
-                                                    <%= list.isbn13 %>
-                                                </td>
-                                                <td>
-                                                    <%= list.name %>
-                                                </td>
-                                                <td class="text-right">
-                                                    <%= list.cartquantity %>
-                                                </td>
-                                                <td class="text-right">₹ <%= list.price ?
-                                                    (unitPrice).toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                        ) : '' %>
-                                                </td>
-                                                <td class="text-right">₹ <%= (newTotal -
-                                                        afterdiscount).toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                        ) %>
-                                                </td>
-                                                <td class="text-right">₹ <%= list.delivery_charge ? 
-                                                    deliveryCharge.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                    ) : '' %>
-                                            </td>
-                                                <td class="text-right">₹ <%=
-                                                        afterdiscount.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                        ) %>
-                                                </td>
-                                               
-                                                <td class="text-right action-column">
-                                                    <button class="btn btn-success"
-                                                        onclick="printSingle('printableArea', 'invoice-print-<%= index %>')">
-                                                        <i class="fa fa-print"></i>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                            <% }) %>
-                                                <% } else { %>
-                                                    <tr>
-                                                        <td class="text-center" colspan="7">No record found</td>
-                                                    </tr>
-                                                    <% } %>
-                                                        <tr>
-                                                            <!-- <td colspan="3"></td> -->
-                                                            <td class="text-right" colspan="1"></td>
-                                                            <td class="text-right" colspan="1"></td>
-                                                            <td class="text-right" colspan="1"></td>
-                                                            <td class="text-right" colspan="1"></td>
-                                                            <td class="text-right" colspan="1">Subtotal: ₹<%=
-                                                                    sub_total?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                                    ) %>
-                                                            </td>
-                                                            <td class="text-right" colspan="1">Discount: ₹<%=
-                                                                    discount?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                                    ) %>
-                                                            </td>
-                                                            <td class="text-right" colspan="1">Delivery charge: ₹<%=
-                                                                deliveryCharge1?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                                ) %>
-                                                        </td>
-                                                            <td class="text-right" colspan="1">Total: ₹<%=
-                                                                    total?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
-                                                                    ) %>
-                                                            </td>
-                                                            <td class="text-right action-column" colspan="1"></td>
-                                                        </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="thank-you">
-                        <p>Thank you for your purchase!</p>
-                        <button class="btn btn-success" id="invoice-print" onclick="printDiv('printableArea')"><i
-                                class="fa fa-print"></i>
-                            Print
-                            Invoice</button>
-                        <button class="btn btn-danger" id="mail-invoice"><i class="fa fa-envelope-o"></i> Mail
-                            Invoice</button>
-                    </div>
-
                 </div>
-                <%- include ("../../common/footer") %>
+
+                <div class="inv-billing">
+                    <div class="inv-lbl">Billing Address</div>
+                    <% if(get_shipping_address) { %>
+                        <div class="inv-name"><%= get_shipping_address.fullname %></div>
+                        <p>
+                            <%= get_shipping_address.house_address %>, <%= get_shipping_address.landmark %>
+                            <%= get_shipping_address.colony_area %><br>
+                            <%= get_shipping_address.city_town %>, <%= get_shipping_address.pincode %>, India<br>
+                            <strong>Phone:</strong> <%= get_shipping_address.mobile %>
+                            &nbsp;&nbsp;<strong>Email:</strong> <%= getEmail?.email %>
+                        </p>
+                    <% } else { %>
+                        <div class="inv-name">--</div>
+                        <p>No billing address available</p>
+                    <% } %>
+                </div>
+
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th style="width:5%">#</th>
+                            <th style="width:30%">Item</th>
+                            <th class="inv-r">Price</th>
+                            <th class="inv-c">Qty</th>
+                            <th class="inv-r">Discount</th>
+                            <th class="inv-r">Delivery</th>
+                            <th class="inv-r">Total</th>
+                            <th class="inv-c action-column" style="width:5%"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% var total=0; var discount=0; var sub_total=0; var deliveryCharge1=0; %>
+                        <% if (get_orders.length > 0) { %>
+                            <% get_orders.forEach((list, index) => {
+                                let price = (list.format_price) ? parseFloat(list.format_price) : (parseFloat(list.price) || 0);
+                                let disc = (list.format_discount !== null && list.format_discount !== undefined) ? parseFloat(list.format_discount) : (parseFloat(list.discount) || 0);
+                                var newTotal = price * (list.cartquantity);
+                                let afterdiscount = newTotal - (newTotal / 100) * disc;
+                                let deliveryCharge = parseFloat(list.delivery_charge) || 0;
+                                let unitPrice = price;
+                                deliveryCharge1 += deliveryCharge;
+                                total += afterdiscount + deliveryCharge;
+                                discount += (newTotal - afterdiscount);
+                                sub_total += newTotal;
+                            %>
+                            <tr id="invoice-print-<%= index %>">
+                                <td class="inv-c"><%= index + 1 %></td>
+                                <td>
+                                    <span class="inv-item-title"><%= list.name %></span>
+                                    <span class="inv-item-isbn">ISBN: <%= list.isbn13 %></span>
+                                    <% if(list.format_name) { %>
+                                        <span class="inv-item-format">(<%= list.format_name %>)</span>
+                                    <% } %>
+                                </td>
+                                <td class="inv-r">₹ <%= list.price ? unitPrice.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") : '' %></td>
+                                <td class="inv-c"><%= list.cartquantity %></td>
+                                <td class="inv-r">₹ <%= (newTotal - afterdiscount).toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></td>
+                                <td class="inv-r">₹ <%= deliveryCharge.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></td>
+                                <td class="inv-r">₹ <%= afterdiscount.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></td>
+                                <td class="inv-c action-column">
+                                    <button class="btn btn-sm btn-success" onclick="printSingle('printableArea', 'invoice-print-<%= index %>')">
+                                        <i class="fa fa-print"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td class="inv-c" colspan="8">No record found</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+
+                <div class="inv-totals-wrap">
+                    <div class="inv-totals">
+                        <div class="inv-row">
+                            <span class="inv-l">Subtotal:</span>
+                            <span>₹ <%= sub_total?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></span>
+                        </div>
+                        <div class="inv-row">
+                            <span class="inv-l">Discount:</span>
+                            <span>- ₹ <%= discount?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></span>
+                        </div>
+                        <div class="inv-row">
+                            <span class="inv-l">Delivery Charges:</span>
+                            <span>₹ <%= deliveryCharge1?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></span>
+                        </div>
+                        <div class="inv-total-line">
+                            <span>Total</span>
+                            <span>₹ <%= total?.toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,") %></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="inv-footer">www.sriina.com</div>
+            </div>
+
+            <div class="inv-actions">
+                <button class="btn btn-success" id="invoice-print" onclick="printDiv()">
+                    <i class="fa fa-print"></i> Print Invoice
+                </button>
+                <button class="btn btn-danger" id="mail-invoice">
+                    <i class="fa fa-envelope-o"></i> Mail Invoice
+                </button>
+            </div>
+        </div>
+
+        <%- include ("../../common/footer") %>
     </div>
+
     <%- include ("../../common/js") %>
-        <script type="text/javascript">
-            $(function () {
-                "use strict";
-                $("#products_tbl").DataTable({
-                    "responsive": true,
-                    "autoWidth": false,
-                });
+    <script type="text/javascript">
+        function printDiv() {
+            window.print();
+        }
 
-                $('.textarea').summernote();
-
-            });
-            function printDiv(divName) {
-                var printContents = document.getElementById(divName).innerHTML;
-                var originalContents = document.body.innerHTML;
-                document.body.innerHTML = printContents;
-                document.getElementById('invoice-print').style.display = "none";
-                document.getElementById('mail-invoice').style.display = "none";
-                var actionColumns = document.querySelectorAll('.action-column');
-                for (var i = 0; i < actionColumns.length; i += 1) {
-                    actionColumns[i].style.display = 'none';
+        function printSingle(divName, downloadBookId) {
+            var rows = document.querySelectorAll('.inv-table tbody tr');
+            var hidden = [];
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].id && rows[i].id !== downloadBookId) {
+                    rows[i].style.display = 'none';
+                    hidden.push(rows[i]);
                 }
-                window.print();
-                document.body.innerHTML = originalContents;
             }
-
-            function printSingle(divName, downloadBookId) {
-                var printContents = document.getElementById(divName).innerHTML;
-                var originalContents = document.body.innerHTML;
-                document.body.innerHTML = printContents;
-                document.getElementById('invoice-print').style.display = "none";
-                document.getElementById('mail-invoice').style.display = "none";
-                // document.getElementById('order-summary').style.display = "none";
-                var elems = document.querySelectorAll('table > tbody > tr');
-                for (var i = 0; i < elems.length; i += 1) {
-                    console.log(elems[i].id)
-                    if (elems[i].id != downloadBookId)
-                        elems[i].style.display = 'none';
-                }
-                // Hide the 'action' column
-                var actionColumns = document.querySelectorAll('.action-column');
-                for (var i = 0; i < actionColumns.length; i += 1) {
-                    actionColumns[i].style.display = 'none';
-                }
-                window.print();
-                document.body.innerHTML = originalContents;
+            var totals = document.querySelector('.inv-totals-wrap');
+            if (totals) totals.style.display = 'none';
+            window.print();
+            for (var i = 0; i < hidden.length; i++) {
+                hidden[i].style.display = '';
             }
-        </script>
+            if (totals) totals.style.display = '';
+        }
+    </script>
 </body>
 
 </html>

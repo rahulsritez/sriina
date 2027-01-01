@@ -5,10 +5,10 @@ exports.orderpage = function (req, res) {
     userId = req.session.userId;
   var userType = req.session.type;
   if (userId == null && userType == null) {
-    res.redirect("/admin");
+    return res.redirect("/admin");
   }
   if (userType != 1) {
-    res.redirect("/");
+    return res.redirect("/");
   }
   if (req.session.type == 1 || req.session.type == 5) {
     var sql1 =
@@ -69,11 +69,11 @@ exports.orderViewPage = (req, res, next) => {
     }
 
     let get_products =
-      "SELECT products.isbn13,products.name,products.delivery_charge,products.price,products.discount,cart_product.cart_id,cart_product.product_id,cart_product.on_rental,sum(cart_product.quantity) as cartquantity, `cart`.cart_id as CartId,`cart`.user_id,`cart`.status FROM products LEFT JOIN cart_product ON products.id = cart_product.product_id LEFT JOIN cart ON cart_product.cart_id = cart.cart_id where cart.user_id='" +
+      "SELECT products.isbn13,products.name,products.delivery_charge,products.price,products.discount,cart_product.cart_id,cart_product.product_id,cart_product.on_rental,sum(cart_product.quantity) as cartquantity, `cart`.cart_id as CartId,`cart`.user_id,`cart`.status, cart_product.format_type_id, ft.name as format_name, pf.price as format_price, pf.discount as format_discount FROM products LEFT JOIN cart_product ON products.id = cart_product.product_id LEFT JOIN cart ON cart_product.cart_id = cart.cart_id LEFT JOIN format_types ft ON cart_product.format_type_id = ft.id LEFT JOIN product_formats pf ON cart_product.product_id = pf.product_id AND cart_product.format_type_id = pf.format_type_id AND pf.is_deleted = 0 where cart.user_id='" +
       userId +
       "' and cart.`cart_id`='" +
       cart_id +
-      "' group by product_id";
+      "' group by product_id, cart_product.format_type_id";
     // let get_products = `
     //   SELECT
     //       products.isbn13,
@@ -153,7 +153,7 @@ exports.orderViewPage = (req, res, next) => {
 exports.adminPlanPage = function (req, res) {
   var userType = req.session.type;
   if (userType != 1) {
-    res.redirect("/");
+    return res.redirect("/");
   }
   let sql = "SELECT * FROM plans where 1";
   let title = "Membership Plan";
@@ -193,7 +193,7 @@ exports.editMembershipPlan = function (req, res) {
 exports.homeSlider = function (req, res) {
   var userType = req.session.type;
   if (userType != 1) {
-    res.redirect("/");
+    return res.redirect("/");
   }
   let sql = "SELECT * FROM home_slider where 1 order by id desc";
   let title = "Home Slider";
@@ -345,7 +345,7 @@ exports.UpdateSlider = (req, res, next) => {
 exports.primeMembership = (req, res) => {
   var userType = req.session.type;
   if (userType != 1) {
-    res.redirect("/");
+    return res.redirect("/");
   }
   if (req.method == "GET") {
     var sql =
@@ -592,7 +592,7 @@ exports.delayBoxMassege = (req, res) => {
   var nodemailer = require("nodemailer");
   var userId = req.session.userId;
   if (userId == null) {
-    res.redirect("/admin");
+    return res.redirect("/admin");
   }
   if (req.url == "/delay_box_massege") {
     var today = new Date().toISOString().slice(0, 19).replace("T", " ");
@@ -679,7 +679,7 @@ exports.cancelProductFromAdmin = (req, res) => {
   var nodemailer = require("nodemailer");
   var userId = req.session.userId;
   if (userId == null) {
-    res.redirect("/admin");
+    return res.redirect("/admin");
   }
   if (req.url == "/cancel_product_from_admin") {
     var today = new Date().toISOString().slice(0, 19).replace("T", " ");
@@ -771,7 +771,7 @@ exports.updateProductStatus = (req, res) => {
   var nodemailer = require("nodemailer");
   var userId = req.session.userId;
   if (userId == null) {
-    res.redirect("/admin");
+    return res.redirect("/admin");
   }
   if (req.url == "/update_product_status") {
     var today = new Date().toISOString().slice(0, 19).replace("T", " ");

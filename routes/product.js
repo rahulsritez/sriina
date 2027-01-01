@@ -225,25 +225,30 @@ exports.viewProduct = function (req, res, next) {
                     ? iso6391.getCode(languageName)
                     : "en";
                   const new_price = discounted_price; // Ensuring a valid price
-                  res.render("front/productview", {
-                    getCartData: "",
-                    get_products: get_products,
-                    languageCode,
-                    maxplan: maxplan,
-                    viewlist: result[0] || {},
-                    title: title,
-                    categorylist: category,
-                    message: req.flash("message"),
-                    csrfToken: req.csrfToken(),
-                    cryptr: cryptr,
-                    usersdata: "",
-                    data: "",
-                    settingData: settingData[0] || {},
-                    M_title: M_title || "",
-                    M_description: M_description || "",
-                    jsonLD: jsonLDString,
-                    new_price: parseFloat(new_price) || 0, // Ensure it's a valid float
-                    you_save_money: you_save_money,
+                  var formatsSql = "SELECT pf.*, ft.name as format_name FROM product_formats pf LEFT JOIN format_types ft ON ft.id = pf.format_type_id WHERE pf.product_id = '" + result[0].id + "' AND pf.is_deleted = 0 ORDER BY pf.format_type_id";
+                  db.query(formatsSql, function(error, productFormats) {
+                    if (error) productFormats = [];
+                    res.render("front/productview", {
+                      getCartData: "",
+                      get_products: get_products,
+                      languageCode,
+                      maxplan: maxplan,
+                      viewlist: result[0] || {},
+                      title: title,
+                      categorylist: category,
+                      message: req.flash("message"),
+                      csrfToken: req.csrfToken(),
+                      cryptr: cryptr,
+                      usersdata: "",
+                      data: "",
+                      settingData: settingData[0] || {},
+                      M_title: M_title || "",
+                      M_description: M_description || "",
+                      jsonLD: jsonLDString,
+                      new_price: parseFloat(new_price) || 0,
+                      you_save_money: you_save_money,
+                      productFormats: productFormats || [],
+                    });
                   });
                 } else {
                   res.redirect("/");
@@ -570,9 +575,9 @@ exports.cartAdd = function (req, res) {
   } else {
     /*let get_cart = "SELECT `cart_product`.quantity, SUM(cart_product.quantity) as cartquantity, `products`.id as productId, `products`.name, `products`.price, `cart_product`.on_rental,`products`.quantity, `products`.image, `products`.status, `products`.discount, `products`.slug, `cart_product`.cart_id, `cart_product`.product_id, `cart_product`.quantity,  `cart`.cart_id as CartId,`cart`.user_id,`cart`.status FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id where `cart`.status='0' and `cart`.user_id = '"+userId+"' GROUP BY `cart_product`.product_id";*/
     let get_cart =
-      "SELECT ANY_VALUE(`cart_product`.quantity) as quantity, SUM(cart_product.quantity) as cartquantity, ANY_VALUE(`products`.id) as productId, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`cart_product`.on_rental) as on_rental, ANY_VALUE(`products`.quantity) as productQuantity, ANY_VALUE(`products`.quantity) as actualQuantity, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.status) as productStatus, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`cart_product`.cart_id) as cart_id, `cart_product`.product_id as product_id, ANY_VALUE(`cart_product`.quantity) as quantity,  ANY_VALUE(`cart`.cart_id) as CartId, ANY_VALUE(`cart`.user_id) as user_id, ANY_VALUE(`cart`.status) as status, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id  LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id where `cart`.status='0' and `cart`.user_id = '" +
+      "SELECT ANY_VALUE(`cart_product`.quantity) as quantity, SUM(cart_product.quantity) as cartquantity, ANY_VALUE(`products`.id) as productId, ANY_VALUE(`products`.product_type_id) as productType, ANY_VALUE(`products`.name) as name, ANY_VALUE(`products`.price) as price, ANY_VALUE(`cart_product`.on_rental) as on_rental, ANY_VALUE(`products`.quantity) as productQuantity, ANY_VALUE(`products`.quantity) as actualQuantity, ANY_VALUE(`products`.image) as image, ANY_VALUE(`products`.status) as productStatus, ANY_VALUE(`products`.discount) as discount, ANY_VALUE(`products`.slug) as slug, ANY_VALUE(`cart_product`.cart_id) as cart_id, `cart_product`.product_id as product_id, ANY_VALUE(`cart_product`.quantity) as quantity, ANY_VALUE(`cart`.cart_id) as CartId, ANY_VALUE(`cart`.user_id) as user_id, ANY_VALUE(`cart`.status) as status, ANY_VALUE(`products_images`.grocery_image) as groceyImg, ANY_VALUE(`product_variables`.unit_price) as groceyProductPrice, ANY_VALUE(`product_variables`.unit_discount) as unitDiscount, ANY_VALUE(`cart_product`.format_type_id) as format_type_id, ANY_VALUE(`ft`.name) as format_name, ANY_VALUE(`pf`.price) as format_price, ANY_VALUE(`pf`.discount) as format_discount FROM `products` LEFT JOIN `cart_product` ON `products`.id = `cart_product`.product_id LEFT JOIN `cart` ON `cart_product`.cart_id = `cart`.cart_id LEFT JOIN `products_images` ON `products`.id = `products_images`.product_id LEFT JOIN `product_variables` ON `products`.id = `product_variables`.product_id LEFT JOIN `format_types` ft ON `cart_product`.format_type_id = ft.id LEFT JOIN `product_formats` pf ON `cart_product`.product_id = pf.product_id AND `cart_product`.format_type_id = pf.format_type_id AND pf.is_deleted = 0 where `cart`.status='0' and `cart`.user_id = '" +
       userId +
-      "' GROUP BY `cart_product`.product_id";
+      "' GROUP BY `cart_product`.product_id, `cart_product`.format_type_id";
 
     // console.log(get_cart);
     var query = db.query(get_cart, function (err, getcartdata) {
@@ -673,6 +678,7 @@ exports.saveAddtoCart = function (req, res, next) {
       req.session.addToCart = {
         quantity: req.body.quantity,
         product_id: req.body.product_id,
+        format_type_id: req.body.format_type_id || null,
       };
 
       var SQL = "SELECT * FROM `products` WHERE id = " + req.body.product_id;
@@ -700,9 +706,20 @@ exports.saveAddtoCart = function (req, res, next) {
       });
     } else {
       var post = req.body;
-      var quantity = post.quantity;
+      var quantity = parseInt(post.quantity) || 1;
       var product_id = post.product_id;
-      //console.log(quantity+'==='+product_id);
+      var format_type_id = post.format_type_id || null;
+
+      // Validate stock before adding to cart
+      var stockCheckSql = format_type_id
+        ? "SELECT quantity FROM product_formats WHERE product_id = '" + product_id + "' AND format_type_id = '" + format_type_id + "' AND is_deleted = 0"
+        : "SELECT quantity FROM products WHERE id = '" + product_id + "'";
+      db.query(stockCheckSql, function(sErr, stockResult) {
+        if (!sErr && stockResult && stockResult.length > 0 && parseInt(stockResult[0].quantity) < quantity) {
+          req.flash("message", "Only " + stockResult[0].quantity + " items available in stock.");
+          return res.redirect("addtocart");
+        }
+
       var SQL =
         "SELECT * FROM `cart` WHERE user_id = '" + userId + "' and status='0'";
 
@@ -714,7 +731,7 @@ exports.saveAddtoCart = function (req, res, next) {
             results[0].cart_id +
             "' and product_id='" +
             product_id +
-            "'";
+            "'" + (format_type_id ? " and format_type_id='" + format_type_id + "'" : " and format_type_id IS NULL");
           // console.log(cart_update); return;
           var query = db.query(cart_update, function (err, cart_update) {
             if (cart_update.length == 1) {
@@ -741,13 +758,15 @@ exports.saveAddtoCart = function (req, res, next) {
               });
             } else {
               let cart_product =
-                "INSERT INTO `cart_product`(cart_id,product_id,quantity,created_at,updated_at) VALUES('" +
+                "INSERT INTO `cart_product`(cart_id,product_id,quantity,format_type_id,created_at,updated_at) VALUES('" +
                 results[0].cart_id +
                 "','" +
                 product_id +
                 "','" +
                 quantity +
-                "','" +
+                "'," +
+                (format_type_id ? "'" + format_type_id + "'" : "NULL") +
+                ",'" +
                 today +
                 "','" +
                 today +
@@ -770,13 +789,15 @@ exports.saveAddtoCart = function (req, res, next) {
             "')";
           var query = db.query(cart_insert, function (err, result) {
             let cart_product =
-              "INSERT INTO `cart_product`(cart_id,product_id,quantity,created_at,updated_at) VALUES('" +
+              "INSERT INTO `cart_product`(cart_id,product_id,quantity,format_type_id,created_at,updated_at) VALUES('" +
               result.insertId +
               "','" +
               product_id +
               "','" +
               quantity +
-              "','" +
+              "'," +
+              (format_type_id ? "'" + format_type_id + "'" : "NULL") +
+              ",'" +
               today +
               "','" +
               today +
@@ -787,6 +808,7 @@ exports.saveAddtoCart = function (req, res, next) {
           });
         }
       });
+      }); // end stock validation
     }
   }
 };

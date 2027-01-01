@@ -241,17 +241,20 @@ exports.productpage = async function (req, res) {
             for (let c = catById[p.cat_id], n = 0; c && n < 10; c = catById[c.parents_id], n++) names.unshift(c.name);
             p.category_path = names.join(" › ");
           });
+          db.query("SELECT * FROM format_types WHERE status = 1 ORDER BY id", function (err, formatTypes) {
           res.render("admin/product", {
             categoryOptions: categoryOptions(categories || []),
             total: totalCount,
             productlist: products || [],
             get_type_data: types || [],
+            format_types: formatTypes || [],
             message: req.flash("message"),
             errors: req.flash("errors"),
             query: { ...req.query, page: page, count: count, search: search, cat_id: catFilter },
             totalpages: Math.max(Math.ceil(totalCount / count), 1),
             languages: iso6391.getAllNames(),
             languageCodes: iso6391.getAllCodes(),
+          });
           });
         });
       });
@@ -1724,7 +1727,6 @@ exports.Addproduct = function (req, res) {
       var category = fields.category;
       var status = fields.status;
       var no_of_pages = fields.no_of_pages ? fields.no_of_pages : 0;
-      var book_binding = fields.book_binding;
       var weight = fields.weight;
       var descriptions = fields.descriptions.replace(/'/g, "''");
       var meta_title = fields.meta_title.replace(/'/g, "''");
@@ -1813,9 +1815,7 @@ exports.Addproduct = function (req, res) {
         ISBN13 +
         "', '" +
         language +
-        "', '" +
-        book_binding +
-        "', '" +
+        "', '', '" +
         category +
         "', '" +
         status +
@@ -1849,8 +1849,41 @@ exports.Addproduct = function (req, res) {
         if (err) {
           console.log(err);
         } else {
-          req.flash("message", "Product has been successfully added.");
-          res.redirect("/productlist");
+          var productId = result.insertId;
+          // Save product formats
+          var formatIds = [];
+          Object.keys(fields).forEach(function(key) {
+            var match = key.match(/^format_enabled_(\d+)$/);
+            if (match && fields[key]) formatIds.push(match[1]);
+          });
+          var formatInserts = [];
+          formatIds.forEach(function(fid) {
+            var fPrice = fields['format_price_' + fid] || 0;
+            var fDiscount = fields['format_discount_' + fid] || 0;
+            var fQty = fields['format_quantity_' + fid] || 0;
+            formatInserts.push([productId, fid, fPrice, fDiscount, fQty, today, today]);
+          });
+          if (formatInserts.length > 0) {
+            var fmtSql = "INSERT INTO `product_formats` (`product_id`, `format_type_id`, `price`, `discount`, `quantity`, `created_at`, `updated_at`) VALUES ?";
+            db.query(fmtSql, [formatInserts], function(fErr) {
+              if (fErr) console.log("Format insert error:", fErr);
+              db.query("SELECT SUM(quantity) as total_qty FROM `product_formats` WHERE `product_id` = ? AND `is_deleted` = 0", [productId], function(sumErr, sumResult) {
+                if (sumErr) console.log("Sum quantity error:", sumErr);
+                var totalQty = (sumResult && sumResult[0] && sumResult[0].total_qty) || 0;
+                db.query("SELECT ft.name FROM `product_formats` pf JOIN `format_types` ft ON ft.id = pf.format_type_id WHERE pf.product_id = ? AND pf.is_deleted = 0 ORDER BY pf.id ASC LIMIT 1", [productId], function(ftErr, ftResult) {
+                  var bindingName = (ftResult && ftResult[0]) ? ftResult[0].name : '';
+                  db.query("UPDATE `products` SET `quantity` = ?, `book_binding` = ? WHERE `id` = ?", [totalQty, bindingName, productId], function(upErr) {
+                    if (upErr) console.log("Update product quantity error:", upErr);
+                    req.flash("message", "Product has been successfully added.");
+                    res.redirect("/productlist");
+                  });
+                });
+              });
+            });
+          } else {
+            req.flash("message", "Product has been successfully added.");
+            res.redirect("/productlist");
+          }
         }
       });
     });
@@ -2056,7 +2089,6 @@ exports.AdminUpdateProduct = (req, res, next) => {
       var edit_language = fields.edit_language ? fields.edit_language : 1;
       var edit_category = fields.edit_category ? fields.edit_category : 0;
       var edit_no_of_pages = fields.edit_no_of_pages;
-      var edit_book_binding = fields.edit_book_binding;
       var weight = fields.edit_weight;
       var edit_included = fields.edit_included;
       var edit_status = fields.edit_status;
@@ -2152,8 +2184,6 @@ exports.AdminUpdateProduct = (req, res, next) => {
               edit_ISBN13 +
               "', `language`='" +
               edit_language +
-              "', `book_binding`='" +
-              edit_book_binding +
               "', `cat_id`='" +
               edit_category +
               "', `status`='" +
@@ -2183,8 +2213,10 @@ exports.AdminUpdateProduct = (req, res, next) => {
               "'";
             var query = db.query(sql1, function (error, update) {
               if (error) throw error;
-              req.flash("message", "Product has been successfully updated.");
-              res.redirect("/productlist");
+              saveProductFormats(edit_id, fields, today, function() {
+                req.flash("message", "Product has been successfully updated.");
+                res.redirect("/productlist");
+              });
             });
           });
         });
@@ -2216,8 +2248,6 @@ exports.AdminUpdateProduct = (req, res, next) => {
           edit_included +
           "', `language`='" +
           edit_language +
-          "',`book_binding`='" +
-          edit_book_binding +
           "', `cat_id`='" +
           edit_category +
           "', `status`='" +
@@ -2245,12 +2275,68 @@ exports.AdminUpdateProduct = (req, res, next) => {
           "'";
         var query = db.query(sql1, function (error, update) {
           if (error) throw error;
-          req.flash("message", "Product has been successfully updated.");
-          res.redirect("/productlist");
+          saveProductFormats(edit_id, fields, today, function() {
+            req.flash("message", "Product has been successfully updated.");
+            res.redirect("/productlist");
+          });
         });
       }
     });
   }
+};
+
+function saveProductFormats(productId, fields, today, callback) {
+  var formatIds = [];
+  Object.keys(fields).forEach(function(key) {
+    var match = key.match(/^edit_format_enabled_(\d+)$/);
+    if (match && fields[key]) formatIds.push(match[1]);
+  });
+
+  if (formatIds.length === 0) return callback();
+
+  db.query("UPDATE `product_formats` SET `is_deleted` = 1, `updated_at` = ? WHERE `product_id` = ?", [today, productId], function(err) {
+    if (err) console.log("Format soft-delete error:", err);
+
+    var pending = formatIds.length;
+    formatIds.forEach(function(fid) {
+      var fPrice = fields['edit_format_price_' + fid] || fields['edit_format_price_' + fid + '[]'] || 0;
+      var fDiscount = fields['edit_format_discount_' + fid] || fields['edit_format_discount_' + fid + '[]'] || 0;
+      var fQty = fields['edit_format_quantity_' + fid] || fields['edit_format_quantity_' + fid + '[]'] || 0;
+      var upsertSql = "INSERT INTO `product_formats` (`product_id`, `format_type_id`, `price`, `discount`, `quantity`, `is_deleted`, `created_at`, `updated_at`) VALUES (?, ?, ?, ?, ?, 0, ?, ?) ON DUPLICATE KEY UPDATE `price` = VALUES(`price`), `discount` = VALUES(`discount`), `quantity` = VALUES(`quantity`), `is_deleted` = 0, `updated_at` = VALUES(`updated_at`)";
+      db.query(upsertSql, [productId, fid, fPrice, fDiscount, fQty, today, today], function(fErr) {
+        if (fErr) console.log("Format upsert error:", fErr);
+        if (--pending === 0) {
+          db.query("SELECT SUM(quantity) as total_qty FROM `product_formats` WHERE `product_id` = ? AND `is_deleted` = 0", [productId], function(sumErr, sumResult) {
+            if (sumErr) console.log("Sum quantity error:", sumErr);
+            var totalQty = (sumResult && sumResult[0] && sumResult[0].total_qty) || 0;
+            db.query("SELECT ft.name FROM `product_formats` pf JOIN `format_types` ft ON ft.id = pf.format_type_id WHERE pf.product_id = ? AND pf.is_deleted = 0 ORDER BY pf.id ASC LIMIT 1", [productId], function(ftErr, ftResult) {
+              var bindingName = (ftResult && ftResult[0]) ? ftResult[0].name : '';
+              db.query("UPDATE `products` SET `quantity` = ?, `book_binding` = ? WHERE `id` = ?", [totalQty, bindingName, productId], function(upErr) {
+                if (upErr) console.log("Update product quantity error:", upErr);
+                callback();
+              });
+            });
+          });
+        }
+      });
+    });
+  });
+}
+
+exports.getProductFormats = function (req, res) {
+  var productId = req.query.product_id;
+  if (!productId) return res.json([]);
+  db.query(
+    "SELECT pf.*, ft.name as format_name FROM product_formats pf LEFT JOIN format_types ft ON ft.id = pf.format_type_id WHERE pf.product_id = ? AND pf.is_deleted = 0",
+    [productId],
+    function (err, results) {
+      if (err) {
+        console.log("getProductFormats error:", err);
+        return res.json([]);
+      }
+      res.json(results || []);
+    }
+  );
 };
 
 exports.Deleteproduct = function (req, res) {

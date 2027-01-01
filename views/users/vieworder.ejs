@@ -63,6 +63,9 @@
 										<div class="col-md-9 float-right">
 											<p>
 												<%= list.name %>
+												<% if(list.format_name) { %>
+													<br><small style="color:#555; background:#f0f0f0; padding:2px 6px; border-radius:3px;"><%= list.format_name %></small>
+												<% } %>
 											</p>
 											<p>₹<% if(paid_amount){%>
 													<%= parseFloat(paid_amount).toFixed(2).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1,"
